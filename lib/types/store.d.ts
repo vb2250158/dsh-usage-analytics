@@ -8,7 +8,7 @@ export interface FoldWatermark {
 }
 
 export interface AnalyticsStoreOptions {
-  persistence: Pick<SessionPersistence, 'list' | 'open'>
+  persistence: Pick<SessionPersistence, 'withReadScope'>
   dataDir: string
   flushRefreshMs: number
   foldConcurrency: number
@@ -16,7 +16,7 @@ export interface AnalyticsStoreOptions {
 }
 
 export declare class AnalyticsStore {
-  persistence: Pick<SessionPersistence, 'list' | 'open'>
+  persistence: Pick<SessionPersistence, 'withReadScope'>
   dataDir: string
   flushRefreshMs: number
   foldConcurrency: number
@@ -29,6 +29,9 @@ export declare class AnalyticsStore {
   persistPromise: Promise<void>
   refreshTimer: ReturnType<typeof setTimeout> | undefined
   disposed: boolean
+  scanController: AbortController | undefined
+  observedAt: number
+  dirty: boolean
   constructor(options: AnalyticsStoreOptions)
   /** Load validated cache metadata; revisions are re-read in this instance. */
   load(): Promise<void>
@@ -36,7 +39,7 @@ export declare class AnalyticsStore {
   persist(options?: { final?: boolean }): Promise<void>
   /** Stop scheduling; the Host lifecycle awaits pending scans and final writes. */
   dispose(): void
-  /** Scan changed own-session tails, or return the current result after disposal. */
+  /** Rebuild changed own-session observations, or return the current result after disposal. */
   refresh(options?: { force?: boolean }): Promise<ScanResult | undefined>
   /** Schedule a scan with its failure observed by the logger. */
   refreshAsync(): void

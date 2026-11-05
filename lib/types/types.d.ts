@@ -78,7 +78,7 @@ export interface SkillStatisticsResponse {
   catalog: { available: boolean; pending: boolean; stale: boolean; entries: Array<{ name: string; description: string; origin: 'current' | 'history'; observedAt?: number }> }
   refreshIntervalMs: number
   pageSize: number
-  scan: Partial<ScanResult> & { pending: boolean; pollAfterMs: number }
+  scan: Partial<ScanResult> & { observedAt: number | null; pending: boolean; pollAfterMs: number }
 }
 
 /** Upstream fold state retained internally; not the statistics route response. */

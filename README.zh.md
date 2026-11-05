@@ -14,7 +14,7 @@
 dsh plugin --profile web add github:vb2250158/dsh-usage-analytics#<40-character-commit-sha>
 ```
 
-确认 profile 的 `dsh.profile.bundles` 列表已选择 `dsh-usage-analytics`；已安装但未启用的 bundle 可在 DSH 插件管理中启用。重启对应 profile 后，打开上述组合统计页面或独立侧边栏入口。此 fork 使用 DSH 0.2 的持久化与浏览器扩展 API，目标包代际为 `0.2.1-alpha.1`。桌面封装需要提供相同 API 与插件解析能力；不据此声明其他版本兼容。
+确认 profile 的 `dsh.profile.bundles` 列表已选择 `dsh-usage-analytics`；已安装但未启用的 bundle 可在 DSH 插件管理中启用。重启对应 profile 后，打开上述组合统计页面或独立侧边栏入口。此 fork 使用 DSH 0.2 的持久化与浏览器扩展 API，要求匹配的 Core 范围读取 API。桌面封装需要提供相同 API 与插件解析能力；不据此声明其他版本兼容。
 
 ## 使用
 
@@ -64,7 +64,7 @@ dsh plugin --profile web add github:vb2250158/dsh-usage-analytics#<40-character-
 
 ## 数据与 API
 
-观察器通过 `sessionPersistence.list()`、`open(id, 'read')` 和 `handle.read(offset)` 读取会话，并关闭每个只读 handle。它不追加会话事件，不注册模型可见工具。缓存保存调用名称、时间、序号、来源分类、调用 ID 和结果状态，不保存提示词、Skill 正文、原始工具参数或结果内容。统计响应的 `catalog: { available, entries }` 提供历史会话工作区的当前技能目录的名称与说明。`GET /api/dsh-usage-analytics/skill?name=<skill-name>` 通过 `skills.get()` 读取当前定义，返回 `name`、`title`、`description`、`content`，使用相同鉴权与来源检查。技能缺失返回 404，提供者不可用返回 503，非 GET 请求返回 405。
+观察器要求匹配 DSH Core 的 `sessionPersistence.withReadScope()`。每次刷新捕获一组来源；修订值未变的会话不读取正文。修订值变化不保证旧前缀不变，因此有变化的会话先重建完整自有事件统计，成功后替换旧行。读取失败保留旧次数并标记数据过期。已选 header 不可读时保守保留所有缺席旧行，直到完整发现能确认删除；正常可读项仍独立更新。这样的局部扫描使汇总保持过期状态，最近一次完整成功的观察时间不推进。无变化刷新或结果相同的空日志不重写派生缓存。`generatedAt` 是响应生成时间，供日历趋势与经过时长计算使用；`scan.observedAt` 表示最近一次完整成功的来源遍历时间，局部失败时不推进，旧缓存缺少观察时间时返回 null。卸载时取消范围读取。JSONL 的已选来源集合不是跨文件原子快照；默认提供者范围仍按实时读取处理。它不追加会话事件，不注册模型可见工具。缓存保存调用名称、时间、序号、来源分类、调用 ID 和结果状态，不保存提示词、Skill 正文、原始工具参数或结果内容。统计响应的 `catalog: { available, entries }` 提供历史会话工作区的当前技能目录的名称与说明。`GET /api/dsh-usage-analytics/skill?name=<skill-name>` 通过 `skills.get()` 读取当前定义，返回 `name`、`title`、`description`、`content`，使用相同鉴权与来源检查。技能缺失返回 404，提供者不可用返回 503，非 GET 请求返回 405。
 
 `GET /api/dsh-usage-analytics/stats?period=all` 使用 Host connection 的身份认证与来源检查。追加 `force=1` 可在返回前重建。响应包含 `generatedAt`、`period`、`from`、`skillUsage`、`catalog`、`refreshIntervalMs` 和 `scan`。`from` 是包含该时刻的毫秒时间戳；统计全部保留历史时为 `null`。API 也支持 `today`、`24h` 和 `90`；默认界面提供 `all`、`7`、`30`。
 

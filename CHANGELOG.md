@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.3 (2026-11-05)
+
+- Skip unchanged sessions within a Core-owned read scope. Rebuild changed sessions from validated logs, preserve stale results on failures, and avoid rewriting unchanged caches during background scans and unload.
+- Require the Core `SessionPersistence.withReadScope` capability. Keep response generation time separate from the last complete source observation, and do not treat unreadable omitted sessions as deleted.
+- 在 Core 管理的读取范围内跳过未变化会话，仅重建变化会话；失败时保留旧结果并标记过期，后台扫描和卸载不再重写未变化缓存。
+- 需要 Core 提供 `SessionPersistence.withReadScope`。区分响应生成时间和最近完整来源观察时间，不把不可读而缺席的会话当作已删除。
+
 ## 1.4.2 (2026-10-10)
 
 - 展开视图初始聚焦顶部控件，避免自动跳到搜索框而隐藏图表。

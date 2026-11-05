@@ -7,6 +7,10 @@ import { join, relative, isAbsolute } from 'node:path'
 import { API, apply } from '../lib/index.js'
 import { createSessionStats, foldEvents } from '../lib/aggregate.js'
 
+test('activation names the missing Core scoped-read API before installing effects', () => {
+  assert.throws(() => apply({ sessionPersistence: {} }, {}), /requires SessionPersistence.withReadScope/)
+})
+
 function invocation(seq, name, time = Date.now()) {
   return {
     seq, time, type: 'user/message',
@@ -49,6 +53,16 @@ async function fixture(t, events = [invocation(0, 'review')], cached) {
       },
     },
     sessionPersistence: {
+      async withReadScope(callback, options) {
+        options?.signal?.throwIfAborted()
+        return callback({ consistency: 'live', observedAt: Date.now(), snapshots: await ctx.sessionPersistence.list(), omittedSourceCount: 0,
+          async read(id) {
+            const handle = await ctx.sessionPersistence.open(id, 'read')
+            try { return { meta: handle.header, inheritedEventCount: handle.inheritedEventCount, events: (await handle.read()).events } }
+            finally { await handle.close() }
+          },
+        })
+      },
       async list() {
         observations.lists += 1
         return [{ header: source.header, revision: source.revision }]
@@ -249,6 +263,20 @@ test('Host disposal unregisters the route and awaits a final readable metadata c
   const cache = JSON.parse(await readFile(join(f.tempRoot, 'agg.json'), 'utf8'))
   assert.equal(cache.sessions[0].skillInvocations.length, 1)
   assert.equal((await fetch(f.baseUrl + API.stats)).status, 404)
+})
+
+test('response generation time stays separate from the last complete source observation', async t => {
+  const f = await fixture(t, [invocation(0, 'review')])
+  const first = (await f.request('?force=1')).body
+  assert.ok(first.scan.observedAt > 0)
+  assert.ok(first.generatedAt >= first.scan.observedAt)
+  f.source.revision = 'changed-source'
+  f.source.beforeRead = async () => { throw new Error('synthetic read failed') }
+  const failed = (await f.request('?force=1')).body
+  assert.equal(failed.scan.stale, true)
+  assert.equal(failed.scan.observedAt, first.scan.observedAt)
+  assert.equal(failed.skillUsage.totalCalls, 1)
+  assert.ok(failed.generatedAt >= first.generatedAt)
 })
 
 test('current catalog descriptions and on-demand definitions share the authenticated read-only provider', async t => {

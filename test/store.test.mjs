@@ -29,6 +29,18 @@ function persistenceFor(initial = []) {
   const entries = new Map(initial.map(item => [item.header.id, item]))
   const observations = { lists: 0, opens: [], reads: [], closed: [] }
   const persistence = {
+    async withReadScope(callback, options) {
+      options?.signal?.throwIfAborted()
+      const snapshots = await persistence.list()
+      return callback({ consistency: 'live', observedAt: Date.now(), snapshots, omittedSourceCount: persistence.omittedSourceCount ?? 0,
+        async read(id, readOptions) {
+          readOptions?.signal?.throwIfAborted()
+          const handle = await persistence.open(id, 'read')
+          try { return { meta: handle.header, inheritedEventCount: handle.inheritedEventCount, events: (await handle.read()).events } }
+          finally { await handle.close() }
+        },
+      })
+    },
     async list() {
       observations.lists += 1
       if (persistence.listError) throw persistence.listError
@@ -88,7 +100,7 @@ test('first scan counts only each fork own tail and unchanged refreshes do not r
   await f.store.load()
   assert.equal(f.store.built, false)
   assert.deepEqual(await f.store.refresh(), { folded: 2, skipped: 0, failed: 0, stale: false })
-  assert.deepEqual(f.observations.reads, [{ id: 'parent', offset: 0 }, { id: 'fork', offset: 2 }])
+  assert.deepEqual(f.observations.reads, [{ id: 'parent', offset: 0 }, { id: 'fork', offset: 0 }])
   assert.equal(f.store.snapshot().skillUsage.totalCalls, 3)
   assert.equal(f.store.snapshot().skillUsage.rows.find(row => row.name === 'review').sessionCount, 2)
 
@@ -99,11 +111,11 @@ test('first scan counts only each fork own tail and unchanged refreshes do not r
   fork.events.push(invocation(3, 'review', at + 1))
   fork.revision = 'revision-2'
   await f.store.refresh()
-  assert.deepEqual(f.observations.reads.at(-1), { id: 'fork', offset: 3 })
+  assert.deepEqual(f.observations.reads.at(-1), { id: 'fork', offset: 0 })
   assert.equal(f.store.snapshot().skillUsage.totalCalls, 4)
   await f.store.refresh({ force: true })
   assert.equal(f.store.snapshot().skillUsage.totalCalls, 4)
-  assert.deepEqual(f.observations.reads.slice(-2), [{ id: 'parent', offset: 0 }, { id: 'fork', offset: 2 }])
+  assert.deepEqual(f.observations.reads.slice(-2), [{ id: 'parent', offset: 0 }, { id: 'fork', offset: 0 }])
   assert.equal(f.observations.closed.length, f.observations.opens.length)
 })
 
@@ -123,7 +135,7 @@ test('a failed read closes its handle and marks counts stale until that tail is 
   delete item.readError
   assert.deepEqual(await f.store.refresh(), { folded: 1, skipped: 0, failed: 0, stale: false })
   assert.equal(f.store.snapshot().skillUsage.totalCalls, 2)
-  assert.deepEqual(f.observations.reads.slice(-2), [{ id: 's1', offset: 1 }, { id: 's1', offset: 1 }])
+  assert.deepEqual(f.observations.reads.slice(-2), [{ id: 's1', offset: 0 }, { id: 's1', offset: 0 }])
 })
 
 test('a failed session listing preserves known counts and reports a stale scan', async t => {
@@ -164,6 +176,70 @@ test('reload reads logs again even if a different persistence instance repeats a
   await reopened.refresh()
   assert.deepEqual(replacement.observations.reads, [{ id: 's1', offset: 0 }])
   assert.equal(reopened.snapshot().skillUsage.totalCalls, 2)
+})
+
+test('an opaque revision change rebuilds replaced prefixes and removes obsolete invocations', async t => {
+  const item = session('s1', [invocation(0, 'old'), invocation(1, 'obsolete')])
+  const f = await fixture(t, [item])
+  await f.store.refresh()
+  item.events = [invocation(0, 'replacement')]
+  item.revision = 'replaced-file'
+  await f.store.refresh()
+  assert.equal(f.store.snapshot().skillUsage.totalCalls, 1)
+  assert.deepEqual(f.store.snapshot().skillUsage.rows.map(row => row.name), ['replacement'])
+  assert.equal(f.store.folds.get('s1').seq, 1)
+})
+
+test('unchanged and empty changed sources avoid derived-cache writes', async t => {
+  const item = session('empty', [])
+  const f = await fixture(t, [item])
+  await f.store.refresh()
+  const original = await readFile(join(f.tempRoot, 'agg.json'), 'utf8')
+  let writes = 0
+  const persist = f.store.persist.bind(f.store)
+  f.store.persist = async options => { writes += 1; return persist(options) }
+  await f.store.refresh()
+  assert.equal(f.observations.reads.length, 1)
+  item.revision = 'different-physical-empty-source'
+  assert.deepEqual(await f.store.refresh(), { folded: 0, skipped: 0, failed: 0, stale: false })
+  assert.equal(writes, 0)
+  assert.equal(await readFile(join(f.tempRoot, 'agg.json'), 'utf8'), original)
+  assert.equal(f.store.folds.get('empty').revision, item.revision)
+})
+
+test('a failed replacement preserves the previous row and reports its earlier observation time', async t => {
+  const item = session('s1', [invocation(0, 'old')])
+  const f = await fixture(t, [item])
+  await f.store.refresh()
+  const row = f.store.sessions.get('s1')
+  const observedAt = f.store.observedAt
+  item.revision = 'changed-prefix'
+  item.events = [invocation(0, 'new')]
+  item.readError = new Error('source changed while reading')
+  assert.equal((await f.store.refresh()).stale, true)
+  assert.equal(f.store.sessions.get('s1'), row)
+  assert.equal(f.store.observedAt, observedAt)
+  delete item.readError
+  await f.store.refresh()
+  assert.deepEqual(f.store.snapshot().skillUsage.rows.map(row => row.name), ['new'])
+})
+
+test('unreadable selected headers preserve missing rows until a complete discovery confirms deletion', async t => {
+  const healthy = session('healthy', [invocation(0, 'design')])
+  const f = await fixture(t, [session('old', [invocation(0, 'review')]), healthy])
+  await f.store.refresh()
+  const observedAt = f.store.observedAt
+  f.entries.delete('old')
+  f.persistence.omittedSourceCount = 1
+  healthy.events.push(invocation(1, 'healthy-new'))
+  healthy.revision = 'healthy-appended'
+  assert.equal((await f.store.refresh()).stale, true)
+  assert.equal(f.store.snapshot().skillUsage.totalCalls, 3)
+  assert.equal(f.store.observedAt, observedAt)
+  assert.ok(f.store.snapshot().skillUsage.rows.some(row => row.name === 'healthy-new'))
+  f.persistence.omittedSourceCount = 0
+  assert.equal((await f.store.refresh()).stale, false)
+  assert.equal(f.store.snapshot().skillUsage.totalCalls, 2)
 })
 
 test('the lifecycle final write works after disposal and persists metadata without skill bodies', async t => {
