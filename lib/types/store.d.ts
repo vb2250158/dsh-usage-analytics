@@ -12,6 +12,8 @@ export interface AnalyticsStoreOptions {
   dataDir: string
   flushRefreshMs: number
   foldConcurrency: number
+  backgroundSessionLimit?: number
+  backgroundArchiveBytes?: number
   logger?: { warn(message: string, ...details: unknown[]): void }
 }
 
@@ -40,13 +42,13 @@ export declare class AnalyticsStore {
   /** Stop scheduling; the Host lifecycle awaits pending scans and final writes. */
   dispose(): void
   /** Rebuild changed own-session observations, or return the current result after disposal. */
-  refresh(options?: { force?: boolean }): Promise<ScanResult | undefined>
+  refresh(options?: { force?: boolean; background?: boolean }): Promise<ScanResult | undefined>
   /** Schedule a scan with its failure observed by the logger. */
-  refreshAsync(): void
+  refreshAsync(options?: { force?: boolean; background?: boolean }): void
   /** Read session metadata and close all read handles before advancing watermarks. */
-  scan(force: boolean): Promise<ScanResult>
+  scan(force: boolean, background?: boolean): Promise<ScanResult>
   /** Debounce scans requested by session events. */
-  scheduleRefreshSoon(): void
+  scheduleRefreshSoon(id?: string): void
   /** Derive exact period counts from cached invocation metadata. */
   snapshot(options?: SkillUsageRange): { generatedAt: number; skillUsage: SkillUsage }
 }

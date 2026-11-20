@@ -53,6 +53,8 @@ dsh plugin --profile web add github:vb2250158/dsh-usage-analytics#<40-character-
 | `autoRefreshMs` | `30000` | 浏览器自动刷新间隔，最少 1000 毫秒。 |
 | `scanPollMs` | `2000` | 扫描中的浏览器轮询间隔，最少 100 毫秒。 |
 | `backgroundRefreshMs` | `60000` | 后台会话扫描间隔，最少 1000 毫秒。 |
+| `backgroundSessionLimit` | `4` | 每轮后台串行读取的会话数上限。 |
+| `backgroundArchiveBytes` | `1048576` | 每轮后台验证历史文件的物理字节预算。 |
 | `flushRefreshMs` | `15000` | 会话事件触发扫描前的等待时间，最少 0 毫秒。 |
 | `foldConcurrency` | `4` | 同时读取会话的数量，1 至 32 的整数。 |
 | `catalogRefreshMs` | `60000` | 当前目录说明重新验证间隔，至少 1000 ms。 |
@@ -60,7 +62,7 @@ dsh plugin --profile web add github:vb2250158/dsh-usage-analytics#<40-character-
 | `catalogTimeoutMs` | `3000` | 每个工作区 Skill 服务查询超时，至少 100 ms。 |
 | `pageSize` | `20` | 每页明细行数，5–100。 |
 
-缓存可从保留的会话日志重建。缓存版本升级会自动重建旧版本数据；会话 revision 仅在当前持久化服务实例内比较。
+版本 10 和 11 的缓存可立即显示上次统计，后台分批验证小型历史文件。打开统计面板时可补读未验证的大文件。版本 12 将持久化服务提供的可选读取标识和成功统计结果一同保存。标识相同的会话在 Host 重启后直接复用。会话事件与定时刷新继续检查变化；有待验证的历史记录时，`scan.stale` 为真，`scan.deferred` 给出本轮推迟的会话数。面板的刷新按钮等待完整重读。
 
 ## 数据与 API
 

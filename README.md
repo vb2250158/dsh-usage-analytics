@@ -53,6 +53,8 @@ Set these fields on the `usage-analytics` plugin row in the profile's Cordis con
 | `autoRefreshMs` | `30000` | Browser refresh interval, at least 1000 ms. |
 | `scanPollMs` | `2000` | Browser polling interval during a scan, at least 100 ms. |
 | `backgroundRefreshMs` | `60000` | Background session scan interval, at least 1000 ms. |
+| `backgroundSessionLimit` | `4` | Maximum bodies read in one serial background pass. |
+| `backgroundArchiveBytes` | `1048576` | Budget of unverified archive bytes per background pass. |
 | `flushRefreshMs` | `15000` | Delay before an event-triggered scan, at least 0 ms. |
 | `foldConcurrency` | `4` | Simultaneous read-only session scans, an integer from 1 to 32. |
 | `catalogRefreshMs` | `60000` | Current metadata revalidation interval; at least 1000 ms. |
@@ -60,7 +62,7 @@ Set these fields on the `usage-analytics` plugin row in the profile's Cordis con
 | `catalogTimeoutMs` | `3000` | Timeout per workspace Skill service lookup; at least 100 ms. |
 | `pageSize` | `20` | Detail rows per page; 5–100. |
 
-The cache can be rebuilt from retained session logs. A cache version change rebuilds predecessor data automatically. Session revision tokens are compared only within the current persistence service instance.
+Cache versions 10 and 11 can display their last counts while background passes validate small archives. Large unverified archives are read when the dashboard requests statistics. Version 12 stores an optional persistence replay key with each successfully folded row. An unchanged key allows the row to survive a host restart. Session events and periodic refreshes check for changed sources. A deferred background pass reports `scan.stale` and the number of pending rows in `scan.deferred`. Refresh on the dashboard waits for a full reread.
 
 ## Data and API
 

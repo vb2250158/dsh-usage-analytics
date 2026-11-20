@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Reuse verified skill counts across restarts and bound background archive reads. The dashboard can still rebuild all retained history.
+- 重启后复用已验证的技能统计，后台分批读取历史会话；面板仍可重建全部历史统计。
+
 ## 1.4.3 (2026-11-05)
 
 - Skip unchanged sessions within a Core-owned read scope. Rebuild changed sessions from validated logs, preserve stale results on failures, and avoid rewriting unchanged caches during background scans and unload.

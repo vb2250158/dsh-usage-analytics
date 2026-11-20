@@ -14,6 +14,10 @@ export interface SkillUsageConfig {
   flushRefreshMs: number
   /** Maximum simultaneous read-only scans, an integer from 1 to 32. */
   foldConcurrency: number
+  /** Maximum session bodies per background pass. */
+  backgroundSessionLimit: number
+  /** Maximum physical bytes of unverified archives admitted per pass. */
+  backgroundArchiveBytes: number
   catalogRefreshMs: number
   catalogConcurrency: number
   catalogTimeoutMs: number

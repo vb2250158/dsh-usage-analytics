@@ -59,6 +59,8 @@ export interface SkillUsage extends SkillSourceCounts {
 }
 
 export interface ScanResult {
+  /** Pending rows outside the current background budget. */
+  deferred?: number
   folded?: number
   skipped?: number
   failed: number

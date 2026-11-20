@@ -44,7 +44,7 @@ function persistenceFor(initial = []) {
     async list() {
       observations.lists += 1
       if (persistence.listError) throw persistence.listError
-      return [...entries.values()].map(({ header, revision }) => ({ header, revision }))
+      return [...entries.values()].map(({ header, revision, replayCacheKey, sizeBytes }) => ({ header, revision, replayCacheKey, sizeBytes }))
     },
     async open(id, access) {
       assert.equal(access, 'read')
@@ -254,4 +254,58 @@ test('the lifecycle final write works after disposal and persists metadata witho
   const serialized = await readFile(join(f.tempRoot, 'agg.json'), 'utf8')
   assert.equal(JSON.parse(serialized).sessions[0].skillInvocations.length, 1)
   assert.equal(serialized.includes('PRIVATE_SKILL_BODY'), false)
+})
+
+test('a persisted row can only skip a new service read with the same durable key', async t => {
+  const item = { ...session('legacy', [invocation(0, 'one')]), replayCacheKey: 'file-and-child-v1' }
+  const f = await fixture(t, [item])
+  await f.store.refresh()
+  const second = new AnalyticsStore(f.options)
+  item.revision = 'next-instance-1'
+  assert.deepEqual(await second.refresh(), { folded: 0, skipped: 1, failed: 0, stale: false })
+  assert.equal(second.snapshot().skillUsage.totalCalls, 1)
+  assert.equal(f.observations.reads.length, 1)
+  item.revision = 'next-instance-2'
+  item.replayCacheKey = 'new-child'
+  item.events.push(invocation(1, 'two'))
+  assert.equal((await second.refresh({ background: true })).folded, 1)
+  assert.equal(second.snapshot().skillUsage.totalCalls, 2)
+  delete item.replayCacheKey
+  const third = new AnalyticsStore(f.options)
+  await third.refresh()
+  assert.equal(f.observations.reads.length, 3)
+  assert.deepEqual(JSON.parse(await readFile(join(f.tempRoot, 'agg.json'), 'utf8')).sourceKeys, {})
+})
+
+test('bounded background passes admit new events before small archives and leave large archives to demand', async t => {
+  const archive = { ...session('archive', [invocation(0, 'old')]), sizeBytes: 5000000 }
+  const small = { ...session('small', [invocation(0, 'small')]), sizeBytes: 1000 }
+  const changed = { ...session('new', [invocation(0, 'new')]), sizeBytes: 5000000 }
+  const f = await fixture(t, [archive, small, changed])
+  f.store.backgroundSessionLimit = 1
+  f.store.scheduleRefreshSoon('new')
+  const background = await f.store.refresh({ background: true })
+  assert.equal(background.deferred, 2)
+  assert.equal(background.stale, true)
+  assert.deepEqual(f.observations.opens, ['new'])
+  await f.store.refresh({ background: true })
+  assert.deepEqual(f.observations.opens, ['new', 'small'])
+  const stillDeferred = await f.store.refresh({ background: true })
+  assert.equal(stillDeferred.deferred, 1)
+  assert.equal(f.store.observedAt, 0)
+  const full = await f.store.refresh()
+  assert.equal(full.stale, false)
+  assert.deepEqual(f.observations.opens, ['new', 'small', 'archive'])
+  assert.equal(f.store.snapshot().skillUsage.totalCalls, 3)
+})
+
+test('a foreground refresh racing bounded maintenance completes the remaining rows', async t => {
+  const f = await fixture(t, Array.from({ length: 6 }, (_, n) => ({ ...session('s' + n, [invocation(0, 'x')]), sizeBytes: 100 })))
+  f.store.backgroundSessionLimit = 1
+  await f.store.load()
+  const background = f.store.refresh({ background: true })
+  const demanded = f.store.refresh()
+  assert.equal((await background).deferred, 5)
+  assert.equal((await demanded).stale, false)
+  assert.equal(f.observations.reads.length, 6)
 })
