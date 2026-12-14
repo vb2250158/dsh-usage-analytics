@@ -25,7 +25,7 @@ async function fixture(t, events = [invocation(0, 'review')], cached) {
   assert.ok(displacement && !displacement.startsWith('..') && !isAbsolute(displacement))
   const effects = []
   const routes = new Map()
-  const observations = { lists: 0, opens: [], reads: [], closed: [], rejected: [], intervals: [] }
+  const observations = { lists: 0, opens: [], reads: [], closed: [], intervals: [] }
   const source = { header: { id: 's1', createdAt: Date.now(), isSeeded: false }, revision: 'revision-1', events }
   const listeners = new Map()
   const ctx = {
@@ -85,24 +85,24 @@ async function fixture(t, events = [invocation(0, 'review')], cached) {
     webServer: {
       register(route) {
         assert.equal(route.kind, 'exact')
+        assert.equal(route.auth, 'required')
         assert.ok(Object.values(API).includes(route.path))
         assert.equal(routes.has(route.path), false)
         routes.set(route.path, route)
         return () => routes.delete(route.path)
       },
     },
-    connection: {
-      requestRejection(request) {
-        observations.rejected.push(request.method)
-        if (request.headers.origin && request.headers.origin !== 'http://' + request.headers.host) return 403
-        if (request.headers.cookie !== 'test-auth=accepted') return 401
-        return undefined
-      },
-    },
+    connection: {},
   }
   const server = createServer((request, response) => {
     const route = routes.get(new URL(request.url, 'http://localhost').pathname)
     if (!route) { response.writeHead(404); response.end(); return }
+    if (request.headers.origin && request.headers.origin !== 'http://' + request.headers.host) {
+      response.writeHead(403); response.end(); return
+    }
+    if (request.headers.cookie !== 'test-auth=accepted') {
+      response.writeHead(401); response.end(); return
+    }
     Promise.resolve(route.handler(request, response)).catch(error => {
       response.writeHead(500)
       response.end(error.message)
@@ -133,7 +133,8 @@ async function fixture(t, events = [invocation(0, 'review')], cached) {
       ...rest,
       headers: { ...(authenticated ? { Cookie: 'test-auth=accepted' } : {}), ...headers },
     })
-    return { response, body: await response.json() }
+    const text = await response.text()
+    return { response, body: text ? JSON.parse(text) : null }
   }
   return { request, source, observations, tempRoot, dispose, routes, ctx, baseUrl }
 }

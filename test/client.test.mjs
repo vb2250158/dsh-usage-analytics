@@ -7,7 +7,7 @@ import { createRequire } from 'node:module'
 import { JSDOM } from 'jsdom'
 import { createServer } from 'vite'
 import * as Cordis from '@deepseek-ai/cordis'
-import * as Slots from '@deepseek-ai/dsh-client-ui-slots'
+
 
 const source = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8')
 const packageName = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).name
@@ -17,10 +17,10 @@ for (const [name, value] of Object.entries({ window: dom.window, document: dom.w
   previousGlobals.set(name, Object.getOwnPropertyDescriptor(globalThis, name))
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true })
 }
-let server, React, UI, createRoot, act, renderer, moduleRuntime
+let server, React, UI, Slots, createRoot, act, renderer, moduleRuntime
 
 before(async () => {
-  const modulePath = process.env.DSH_UI_PRIMITIVES_PATH || fileURLToPath(import.meta.resolve('@deepseek-ai/dsh-client-ui-primitives'))
+  const modulePath = process.env.DSH_UI_PRIMITIVES_PATH || fileURLToPath(import.meta.resolve('@deepseek-ai/dsh-client-ui-primitives/src/client/index.ts'))
   const runtime = createRequire(modulePath)
   moduleRuntime = runtime
   React = await import(pathToFileURL(runtime.resolve('react')).href)
@@ -33,11 +33,15 @@ before(async () => {
     ssr: { noExternal: ['@deepseek-ai/dsh-client-ui-primitives'] }
   })
   UI = await server.ssrLoadModule(modulePath)
+  const slotsSource = readFileSync(fileURLToPath(import.meta.resolve('@deepseek-ai/dsh-client-ui-slots/client')), 'utf8')
+  new Function('window', slotsSource)({ __ModuleLoader__: { load(handoff) {
+    Slots = handoff.factory(spec => runtime(spec))
+  } } })
   const rendererSource = readFileSync(fileURLToPath(import.meta.resolve('@deepseek-ai/dsh-client-ui-renderer/client')), 'utf8')
   new Function('window', rendererSource)({ __ModuleLoader__: { load(handoff) {
     renderer = handoff.factory(spec => {
       if (spec === '@deepseek-ai/cordis') return Cordis
-      if (spec === '@deepseek-ai/dsh-client-ui-slots') return Slots
+      if (spec === '@deepseek-ai/dsh-client-ui-slots/client') return Slots
       return runtime(spec)
     })
   } } })
