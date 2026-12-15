@@ -39,7 +39,7 @@ async function fixture(t, events = [invocation(0, 'review')], cached) {
       return ctx.effect(() => () => listeners.delete(name))
     },
     inject(dependencies, mount) {
-      assert.ok(JSON.stringify(dependencies) === JSON.stringify(['webServer', 'connection']) || JSON.stringify(dependencies) === JSON.stringify(['skills']))
+      assert.ok(dependencies.length === 1 && ['webServer', 'skills'].includes(dependencies[0]))
       return mount(ctx)
     },
     skills: {
@@ -92,18 +92,20 @@ async function fixture(t, events = [invocation(0, 'review')], cached) {
         return () => routes.delete(route.path)
       },
     },
-    connection: {},
   }
   const server = createServer((request, response) => {
     const route = routes.get(new URL(request.url, 'http://localhost').pathname)
     if (!route) { response.writeHead(404); response.end(); return }
-    if (request.headers.origin && request.headers.origin !== 'http://' + request.headers.host) {
-      response.writeHead(403); response.end(); return
+    const { headers } = request
+    const rejection = headers.origin && headers.origin !== 'http://' + headers.host ? 403
+      : headers.cookie !== 'test-auth=accepted' ? 401 : undefined
+    if (rejection) {
+      response.writeHead(rejection, { 'content-type': 'application/json' })
+      response.end('{}')
+      return
     }
-    if (request.headers.cookie !== 'test-auth=accepted') {
-      response.writeHead(401); response.end(); return
-    }
-    Promise.resolve(route.handler(request, response)).catch(error => {
+    const peer = { principal: { kind: headers['x-test-principal'] || 'owner' } }
+    Promise.resolve(route.handler(request, response, peer)).catch(error => {
       response.writeHead(500)
       response.end(error.message)
     })
@@ -133,8 +135,7 @@ async function fixture(t, events = [invocation(0, 'review')], cached) {
       ...rest,
       headers: { ...(authenticated ? { Cookie: 'test-auth=accepted' } : {}), ...headers },
     })
-    const text = await response.text()
-    return { response, body: text ? JSON.parse(text) : null }
+    return { response, body: await response.json() }
   }
   return { request, source, observations, tempRoot, dispose, routes, ctx, baseUrl }
 }
@@ -189,11 +190,17 @@ test('a completed zero-count scan remains visible during an ordinary background 
   } finally { release() }
 })
 
-test('HTTP authentication and origin rejections prevent any session scan, including unsupported methods', async t => {
+test('HTTP authentication, origin and owner checks prevent any session scan', async t => {
   const f = await fixture(t)
   assert.equal((await f.request('', { authenticated: false })).response.status, 401)
   assert.equal((await f.request('', { headers: { Origin: 'https://untrusted.example' } })).response.status, 403)
   assert.equal((await f.request('', { authenticated: false, method: 'POST' })).response.status, 401)
+  for (const path of Object.values(API)) {
+    const response = await fetch(f.baseUrl + path, {
+      headers: { Cookie: 'test-auth=accepted', 'X-Test-Principal': 'viewer' },
+    })
+    assert.equal(response.status, 403)
+  }
   assert.equal(f.observations.lists, 0)
   assert.equal(f.observations.opens.length, 0)
 })

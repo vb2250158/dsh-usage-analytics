@@ -70,11 +70,13 @@ dsh plugin --profile web add github:vb2250158/dsh-usage-analytics#<40-character-
 
 观察器要求匹配 DSH Core 的 `sessionPersistence.withReadScope()`。每次刷新捕获一组来源；修订值未变的会话不读取正文。修订值变化不保证旧前缀不变，因此有变化的会话先重建完整自有事件统计，成功后替换旧行。读取失败保留旧次数并标记数据过期。已选 header 不可读时保守保留所有缺席旧行，直到完整发现能确认删除；正常可读项仍独立更新。这样的局部扫描使汇总保持过期状态，最近一次完整成功的观察时间不推进。无变化刷新或结果相同的空日志不重写派生缓存。`generatedAt` 是响应生成时间，供日历趋势与经过时长计算使用；`scan.observedAt` 表示最近一次完整成功的来源遍历时间，局部失败时不推进，旧缓存缺少观察时间时返回 null。卸载时取消范围读取。JSONL 的已选来源集合不是跨文件原子快照；默认提供者范围仍按实时读取处理。它不追加会话事件，不注册模型可见工具。缓存保存调用名称、时间、序号、来源分类、调用 ID 和结果状态，不保存提示词、Skill 正文、原始工具参数或结果内容。统计响应的 `catalog: { available, entries }` 提供历史会话工作区的当前技能目录的名称与说明。`GET /api/dsh-usage-analytics/skill?name=<skill-name>` 通过 `skills.get()` 读取当前定义，返回 `name`、`title`、`description`、`content`，使用相同鉴权与来源检查。技能缺失返回 404，提供者不可用返回 503，非 GET 请求返回 405。
 
-`GET /api/dsh-usage-analytics/stats?period=all` 使用 Host connection 的身份认证与来源检查。追加 `force=1` 可在返回前重建。响应包含 `generatedAt`、`period`、`from`、`skillUsage`、`catalog`、`refreshIntervalMs` 和 `scan`。`from` 是包含该时刻的毫秒时间戳；统计全部保留历史时为 `null`。API 也支持 `today`、`24h` 和 `90`；默认界面提供 `all`、`7`、`30`。
+`GET /api/dsh-usage-analytics/stats?period=all` 使用 Host Web Server 的身份认证和来源检查，仅向所有者开放。追加 `force=1` 可在返回前重建。响应包含 `generatedAt`、`period`、`from`、`skillUsage`、`catalog`、`refreshIntervalMs` 和 `scan`。`from` 是包含该时刻的毫秒时间戳；统计全部保留历史时为 `null`。API 也支持 `today`、`24h` 和 `90`；默认界面提供 `all`、`7`、`30`。
 
 `skillUsage` 包含总次数、来源与失败计数、排行榜 `rows` 和本地日历日期汇总 `days`。每行包含 `name`、`calls`、`sessionCount`、`lastUsedAt`、`modelCalls`、`userCalls`、`failedCalls`、`pendingCalls`。缺少时间戳的调用只计入总次数，不编造最近使用时间。`pendingCalls` 表示已观察日志中尚无配对结果，不能据此判断工具仍在运行。
 
 `scan.pending` 表示历史统计尚未完成构建。完整扫描后，后台刷新保留已观察次数，包括零值；`scan.stale` 与 `scan.failed` 报告未完成的读取。
+
+当前版本无法迁移的会话继续计入 `scan.failed`。会话修订变化或手动重建时会重试，其他读取失败仍可自动重试。
 
 ## 开发
 

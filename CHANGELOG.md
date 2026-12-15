@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.4.5 (2026-12-15)
 
+- Register the statistics routes with the Host Web Server and restrict access to the owner.
+- 通过 Host Web Server 注册统计路由，仅向所有者开放。
+- Keep unchanged sessions with an unsupported migration marked stale without retrying them on every automatic refresh. A new revision or manual rebuild retries the read.
+- 旧会话无法迁移时继续标记统计过期。自动刷新在修订变化后重试，手动重建也可重试。
 - Reuse verified skill counts across restarts and bound background archive reads. The dashboard can still rebuild all retained history.
 - 重启后复用已验证的技能统计，后台分批读取历史会话；面板仍可重建全部历史统计。
 

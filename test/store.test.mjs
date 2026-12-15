@@ -119,6 +119,32 @@ test('first scan counts only each fork own tail and unchanged refreshes do not r
   assert.equal(f.observations.closed.length, f.observations.opens.length)
 })
 
+test('a refused migration is retried only after a revision change or an explicit rebuild', async t => {
+  const legacy = session('legacy', [invocation(0, 'legacy-skill')])
+  legacy.readError = new Error('unsupported legacy turn format')
+  legacy.readError.name = 'SessionFormatUnsupportedError'
+  const healthy = session('healthy', [invocation(0, 'review')])
+  legacy.sizeBytes = healthy.sizeBytes = 1024
+  const f = await fixture(t, [legacy, healthy])
+
+  assert.deepEqual(await f.store.refresh({ background: true }), { folded: 1, skipped: 0, failed: 1, stale: true })
+  assert.deepEqual(await f.store.refresh({ background: true }), { folded: 0, skipped: 1, failed: 1, stale: true })
+  assert.deepEqual(await f.store.refresh(), { folded: 0, skipped: 1, failed: 1, stale: true })
+  assert.equal(f.observations.opens.filter(id => id === 'legacy').length, 1)
+  assert.equal(f.messages.length, 1)
+  assert.equal(f.store.snapshot().skillUsage.totalCalls, 1)
+
+  await f.store.refresh({ force: true })
+  assert.equal(f.observations.opens.filter(id => id === 'legacy').length, 2)
+  assert.equal(f.messages.length, 2)
+
+  legacy.revision = 'revision-2'
+  delete legacy.readError
+  assert.deepEqual(await f.store.refresh({ background: true }), { folded: 1, skipped: 1, failed: 0, stale: false })
+  assert.equal(f.store.snapshot().skillUsage.totalCalls, 2)
+  assert.equal(f.observations.closed.length, f.observations.opens.length)
+})
+
 test('a failed read closes its handle and marks counts stale until that tail is retried', async t => {
   const item = session('s1', [invocation(0, 'review')])
   const f = await fixture(t, [item])
