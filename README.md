@@ -14,7 +14,7 @@ Install the fork from an immutable Git commit into the Web profile. Replace `<40
 dsh plugin --profile web add github:vb2250158/dsh-usage-analytics#<40-character-commit-sha>
 ```
 
-Ensure `dsh-usage-analytics` is selected in the profile's `dsh.profile.bundles` list; an already-installed but disabled bundle can be enabled in DSH's plugin manager. Restart that profile, then open the shared statistics page or the standalone sidebar entry described above. The plugin requires the Core scoped-read and browser extension APIs. The current Windows Web verification uses DSH 0.3.0-rc.2 and React 19.3.1. Desktop carriers require those same APIs and plugin resolution support; no broader compatibility is implied.
+Ensure `dsh-usage-analytics` is selected in the profile's `dsh.profile.bundles` list; an already-installed but disabled bundle can be enabled in DSH's plugin manager. Restart that profile, then open the shared statistics page or the standalone sidebar entry described above. The plugin requires the Core scoped-read and browser extension APIs. The current Windows Web verification uses DSH 0.3.0-rc.3 and React 19.3.1. Desktop carriers require those same APIs and plugin resolution support; no broader compatibility is implied.
 
 ## Use
 
