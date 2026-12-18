@@ -6,7 +6,7 @@
 
 此 fork 维护于 [vb2250158/dsh-usage-analytics](https://github.com/vb2250158/dsh-usage-analytics)，基于 lemon 编写的 [2327644800/dsh-usage-analytics](https://github.com/2327644800/dsh-usage-analytics)。保留上游许可证与作者归属。
 
-当前 Windows Web 验收使用 DSH 0.3.0-rc.3 和 React 19.3.1。
+当前 Windows Web 验收使用 DSH 0.3.0-rc.4 和 React 19.3.1。
 
 ## 安装
 

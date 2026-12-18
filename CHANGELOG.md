@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.7 (2026-12-19)
+
+- Allow the host services from DSH 0.3.0-rc.4 on Windows Web.
+- Windows Web 允许使用 DSH 0.3.0-rc.4 提供的宿主服务。
+
 ## 1.4.6 (2026-12-17)
 
 - Allow the host services from DSH 0.3.0-rc.3 on Windows Web.
