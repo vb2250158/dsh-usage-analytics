@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.10 (2026-12-26)
+
+- Host 后台刷新使用 Cordis 标准定时器，面向 DSH 0.4.0-alpha.2。
+- Host refresh uses the Cordis standard timer service for DSH 0.4.0-alpha.2.
+
 ## 1.4.9 (2026-12-23)
 
 - 插件安装清单新增 Cordis 4.2.2-alpha.3、Schemastery 3.20.2-alpha.3，保留原版本范围。

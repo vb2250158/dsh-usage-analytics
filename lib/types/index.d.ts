@@ -12,7 +12,7 @@ export type {
 /** Cordis plugin identity. */
 export declare const name: 'usage-analytics'
 /** Services required by the observer; the Web route is an optional injection. */
-export declare const inject: string[]
+export declare const inject: ['sessionPersistence', 'std:timer']
 /** Statistics route consumed by the browser face. */
 export declare const API: { stats: '/api/dsh-usage-analytics/stats'; skill: '/api/dsh-usage-analytics/skill'; catalog: '/api/dsh-usage-analytics/catalog' }
 

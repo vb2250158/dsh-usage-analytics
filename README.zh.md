@@ -6,7 +6,7 @@
 
 此 fork 维护于 [vb2250158/dsh-usage-analytics](https://github.com/vb2250158/dsh-usage-analytics)，基于 lemon 编写的 [2327644800/dsh-usage-analytics](https://github.com/2327644800/dsh-usage-analytics)。保留上游许可证与作者归属。
 
-当前 Windows Web 验收使用 DSH 0.4.0-alpha.1 和 React 19.3.1。
+1.4.10 面向 DSH 0.4.0-alpha.2，Host 端使用 Cordis 标准定时器。
 
 ## 安装
 
@@ -16,7 +16,7 @@
 dsh plugin --profile web add github:vb2250158/dsh-usage-analytics#<40-character-commit-sha>
 ```
 
-确认 profile 的 `dsh.profile.bundles` 列表已选择 `dsh-usage-analytics`；已安装但未启用的 bundle 可在 DSH 插件管理中启用。重启对应 profile 后，打开上述组合统计页面或独立侧边栏入口。此 fork 使用 DSH 0.2 的持久化与浏览器扩展 API，要求匹配的 Core 范围读取 API。桌面封装需要提供相同 API 与插件解析能力；不据此声明其他版本兼容。
+确认 profile 的 `dsh.profile.bundles` 列表已选择 `dsh-usage-analytics`；已安装但未启用的 bundle 可在 DSH 插件管理中启用。重启对应 profile 后，打开上述组合统计页面或独立侧边栏入口。此 fork 使用 Core 的范围读取和浏览器扩展 API。桌面封装需要提供相同 API 与插件解析能力；不据此声明其他版本兼容。
 
 ## 使用
 

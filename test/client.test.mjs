@@ -442,7 +442,7 @@ async function runtime(fetcher) {
     }
   }
   class TestTimer extends Cordis.Service {
-    constructor(ctx) { super(ctx, 'timer') }
+    constructor(ctx) { super(ctx, 'std:timer') }
     interval(callback, delay) {
       const interval = { callback, delay, stopped: false }
       intervals.push(interval)
@@ -679,7 +679,7 @@ test('real usage-plugin and analytics share localized tabs, preserve selection a
     assert.equal(mounted.ctx.slots.entries('settings.section')[0].options.label(), '使用情况统计')
     const labels = () => [...document.querySelectorAll('[data-dsh-usage-statistics] > [role="tablist"] [role="tab"]')].map(item => item.textContent)
     assert.deepEqual(labels(), ['用量与消耗', 'Skill 使用'])
-    assert.ok(mounted.intervals.some(interval => interval.delay === 10000 && !interval.stopped), 'ctx.get(timer) reads the active provided service')
+    assert.ok(mounted.intervals.some(interval => interval.delay === 10000 && !interval.stopped), 'ctx.std.timer reads the active provided service')
     const sessionLink = document.querySelector('[data-dsh-usage-sessionlink]')
     assert.ok(sessionLink)
     await act(async () => sessionLink.click())

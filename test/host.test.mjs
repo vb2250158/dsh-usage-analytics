@@ -46,10 +46,12 @@ async function fixture(t, events = [invocation(0, 'review')], cached) {
       async list() { return [{ name: 'review', description: 'Review changes' }] },
       async get(name) { return name === 'review' ? { name, description: 'Review changes', content: '# Code review\n\nInspect changes.\n' } : undefined },
     },
-    timer: {
-      interval(callback, delay) {
-        observations.intervals.push({ callback, delay })
-        return ctx.effect(() => () => { observations.intervals.length = 0 })
+    std: {
+      timer: {
+        interval(callback, delay) {
+          observations.intervals.push({ callback, delay })
+          return ctx.effect(() => () => { observations.intervals.length = 0 })
+        },
       },
     },
     sessionPersistence: {
