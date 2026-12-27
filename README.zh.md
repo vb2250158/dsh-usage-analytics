@@ -6,7 +6,7 @@
 
 此 fork 维护于 [vb2250158/dsh-usage-analytics](https://github.com/vb2250158/dsh-usage-analytics)，基于 lemon 编写的 [2327644800/dsh-usage-analytics](https://github.com/2327644800/dsh-usage-analytics)。保留上游许可证与作者归属。
 
-1.4.10 面向 DSH 0.4.0-alpha.2，Host 端使用 Cordis 标准定时器。
+1.4.11 支持 DSH 0.4.0-alpha.2 和 0.4.0-rc.1，Host 端使用 Cordis 标准定时器。
 
 ## 安装
 

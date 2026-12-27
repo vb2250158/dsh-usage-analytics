@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.11 (2026-12-26)
+
+- 插件安装清单支持 DSH 0.4.0-rc.1、Cordis 4.3.0、Schemastery 3.21.0，并保留原有版本支持。
+- The plugin manifest accepts DSH 0.4.0-rc.1 and Cordis 4.3.0 and Schemastery 3.21.0 alongside the previously supported versions.
+
 ## 1.4.10 (2026-12-26)
 
 - Host 后台刷新使用 Cordis 标准定时器，面向 DSH 0.4.0-alpha.2。
