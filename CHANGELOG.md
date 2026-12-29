@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.12 (2026-12-29)
+
+- 扩展兼容范围，新增 Cordis 4.3.1-alpha.1、DSH 0.4.1-alpha.1、Schemastery 3.21.1-alpha.1。
+- Add Cordis 4.3.1-alpha.1, DSH 0.4.1-alpha.1, Schemastery 3.21.1-alpha.1 to the supported version ranges.
+
 ## 1.4.11 (2026-12-26)
 
 - 插件安装清单支持 DSH 0.4.0-rc.1、Cordis 4.3.0、Schemastery 3.21.0，并保留原有版本支持。
